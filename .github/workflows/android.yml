@@ -10,7 +10,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Create Android project
@@ -55,37 +56,3 @@ jobs:
           cat > $M/AndroidManifest.xml <<'EOT'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET"/>
-            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-            <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="true" android:supportsRtl="true">
-              <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
-              <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true" android:label="@string/app_name">
-                <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="${defaultUrl}"/>
-                <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/colorPrimary"/>
-                <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/colorPrimary"/>
-                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-                <intent-filter android:autoVerify="true">
-                  <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
-                  <data android:scheme="https" android:host="${hostName}"/>
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOT
-          echo '<resources><color name="colorPrimary">#2f5bea</color></resources>' > $M/res/values/colors.xml
-          cat > $M/res/values/strings.xml <<'EOT'
-          <resources>
-            <string name="app_name">Work Manager</string>
-            <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"@string/site_url\"}}]</string>
-          </resources>
-          EOT
-      - name: Build APK
-        env:
-          HOST: ${{ vars.SITE_HOST || format('{0}.github.io', github.repository_owner) }}
-        run: gradle -p android assembleRelease -PsiteHost=$HOST -PsitePath=/${{ github.event.repository.name }}/ -PvCode=${{ github.run_number }}
-      - run: cp android/app/build/outputs/apk/release/app-release.apk WorkManager.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: WorkManager-apk, path: WorkManager.apk }
-      - name: Publish release
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "apk-${{ github.run_number }}" WorkManager.apk --title "Android APK ${{ github.run_number }}" --notes "WorkManager.apk"
