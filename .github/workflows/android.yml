@@ -10,49 +10,45 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - name: Android SDK
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - name: Create Android project
-        run: |
-          A=android; M=$A/app/src/main
-          mkdir -p $A/keystore $M/res/values $M/res/mipmap-xxxhdpi
-          cp workmanager.p12 $A/keystore/
-          cp icon-512.png $M/res/mipmap-xxxhdpi/ic_launcher.png
-          echo "android.useAndroidX=true" > $A/gradle.properties
-          cat > $A/settings.gradle <<'EOT'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          rootProject.name = 'WorkManager'
-          include ':app'
-          EOT
-          echo "plugins { id 'com.android.application' version '8.5.2' apply false }" > $A/build.gradle
-          cat > $A/app/build.gradle <<'EOT'
-          plugins { id 'com.android.application' }
-          def siteHost = project.findProperty('siteHost')
-          def sitePath = project.findProperty('sitePath') ?: '/'
-          def siteUrl = "https://${siteHost}/"
-          android {
-            namespace 'com.workmanager.app'
-            compileSdk 34
-            defaultConfig {
-              applicationId 'com.workmanager.app'
-              minSdk 21
-              targetSdk 34
-              versionCode (project.findProperty('vCode') ?: '1').toInteger()
-              versionName '1.0'
-              manifestPlaceholders = [hostName: siteHost, defaultUrl: siteUrl + sitePath.substring(1)]
-              resValue 'string', 'site_url', siteUrl
-            }
-            signingConfigs { release {
-              storeFile file('../keystore/workmanager.p12'); storeType 'pkcs12'
-              storePassword 'workmanager'; keyAlias 'workmanager'; keyPassword 'workmanager'
-            } }
-            buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
-          }
-          dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
-          EOT
-          cat > $M/AndroidManifest.xml <<'EOT'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+      - run: |
+          base64 -d <<'B64' | gunzip | bash
+          H4sIAAAAAAAC/61XW28aORR+51dYs5Em0ZaZJruVKgJ0SZa0SAkgQtKVSoXM
+          jAEvnvHI9iRBEf99jy9zCUvbVboPQWP7+Dv37zi9Dk5jwWl8jm46R70QZ1ko
+          RRQmmKaNZBNTgZoZgoMN2UrFBUFHN6EgMnzALCeyWCU0S3DWfHp6WscZbUQZ
+          euRik+AUr4gIstOzOkSoz2nE0+a707MgS1eHUUIazRnO02itIdJVg0Rrjjxn
+          b5BL0rOff3WUyImHulrJSuCYkSATPCNCUSIbEVb2SBKlaLqSgZVB7bbfH039
+          RsbyFU1vjLEJSRV6RoJkXFIwFgBgueJ8xcjxyTlK8ANJL0FIYKbXFmpsEMZc
+          KL2LdmjXiElG0pik0XZCJGe5ovxVKgyY4FyNBf+bRCpIcUJQB/mfIcAWUPgN
+          mkYsjwnyW5BAvwFuuWhZ37QCGiM/4klQxA8EGYXYgF0+eiBCwgfy3wfvgjMf
+          6cMtWmImCdq5yC5yymIXuyqoumDqJ3tR/aFmHaklgkCQT1wqcCxzfi5pGo9t
+          FrfHfiHgn5TyY6zW35XXAv4J+tBCfuiX1+4Eg1veWqlMtsLw6LmA3oVew5mI
+          nhsI6UDLDEfEWl8vaBNkhGA7o4zcxhv02++wBhU4Z+qSp0u6MhgI1ZwdxN9E
+          QiihqcY5OzUrhcWKqBIYFQm65JDk48MuP+hD5++pfxIoPkgVASXHJ3WIoa4f
+          /zR46/TilC6JVGMGnq45i0EK4vNlDRHRoq0yN28K/yCCrTKUv5a5CGS+kEpA
+          hx2fnnw14NDU95onkG8P/DfIZGaeCwbfDgNEd/An6SoFGRs9aTqEEQwFaANp
+          qOMKwo2W8HPsB0FFKHtk40MXmYPpNgPd2SaSsFmhjLGUcAXSUbvonyPA6zGK
+          5YH9w1e05cZ20wFa2wu7X7q052DgxM516uly20/xgpG4aDqArZGI5QiaZMzQ
+          hyknW0yWN4reWgj+KIlYEwZF0Tq4eQYd/lb3nSYJ18Y3oaPSG1cNwVPCyk5u
+          f9ArVz4dD0rHQ2ATj8GZjperZfO996HbaBelhEA8lYX2jmk16DQJRJ5gWdIA
+          WA/ssTHM7/a8LsSyDcwum2BqQqUhJXfY0g3ZKfm/EggGw2l/MuxPvfB198ej
+          2+l8OJoOrgaXvelgNLx1SLXmLVEYXhDW8f6wFa35b66BvVJATzY4t8OsPsQq
+          EcwYf7zA0SbPOp4dXsWRzLMM5oicKOaOuqZw2wlRuBljhff9kTDX5hJqwpSG
+          rKAgsDwXEakZuy8bOnAcKfpA1XYP+wcFFoB9UpE4uHYe9hxMZQN50t6QeN/N
+          b0XR2vM9d136XJyCCCzgicILWVrzZ/+qd3c9nd9NriuF5r3S8Y6eKxLbFe7/
+          nLrbaW96dzu/6E3ml6Pr0eRgAiLOuAjN71jQBIvt/6N82LsffDQ1+zMGUBgU
+          qWoCsSoiuqYavtk3VjawMsFNbzAEoDY0CVlxsf3+pUIquO7dDS8/9Sf6avhS
+          +0Gbqs7JFb8nAvjyRXeURfwfzb4f9D+/wmxXWa+4eTEZfb7tXVz3q6iDxS9y
+          bviRWLqsdbEexLpui4Fcr9
+          - name: Build APK
+        env:
+          HOST: ${{ vars.SITE_HOST || format('{0}.github.io', github.repository_owner) }}
+        run: gradle -p android assembleRelease -PsiteHost=$HOST -PsitePath=/${{ github.event.repository.name }}/ -PvCode=${{ github.run_number }}
+      - run: cp android/app/build/outputs/apk/release/app-release.apk WorkManager.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: WorkManager-apk, path: WorkManager.apk }
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "apk-${{ github.run_number }}" WorkManager.apk --title "APK ${{ github.run_number }}" --notes "WorkManager.apk"
